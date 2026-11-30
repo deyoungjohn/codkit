@@ -93,8 +93,11 @@ export function ConnectButton({
             <Panel
               key={w.ecosystem}
               wallet={w}
-              suggestions={w.wallets.length < suggestBelow ? suggestions : []}
+              // a login service (email, social) already covers people without a wallet
+              suggestions={w.wallets.length < suggestBelow && !w.wallets.some((x) => x.ownUi) ? suggestions : []}
               onConnected={() => dialog.current?.close()}
+              onLeave={() => dialog.current?.close()}
+              onReturn={() => !dialog.current?.open && dialog.current?.showModal()}
             />
           ))}
       </dialog>
@@ -173,10 +176,16 @@ function Panel({
   wallet: w,
   suggestions,
   onConnected,
+  onLeave,
+  onReturn,
 }: {
   wallet: Wallet;
   suggestions: readonly WalletSuggestion[];
   onConnected: () => void;
+  /** Close the picker for a wallet that opens its own window (a modal picker would make that window unclickable). */
+  onLeave?: () => void;
+  /** Reopen it to show why that didn't work. */
+  onReturn?: () => void;
 }) {
   const [pending, setPending] = useState<string>();
   const [error, setError] = useState<string>();
@@ -187,12 +196,15 @@ function Panel({
   const pick = async (id: string) => {
     setPending(id);
     setError(undefined);
+    const ownUi = w.wallets.find((x) => x.id === id)?.ownUi;
+    if (ownUi) onLeave?.();
     try {
       await w.connect(id);
       onConnected();
     } catch (e) {
       // adapters throw WalletError with a message meant for people
       setError(e instanceof Error ? e.message : String(e));
+      if (ownUi) onReturn?.();
     } finally {
       setPending(undefined);
     }

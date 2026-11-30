@@ -205,6 +205,25 @@ describe("TxToastProvider", () => {
   });
 });
 
+describe("wallets with their own window (Privy)", () => {
+  it("closes the picker before connecting, and reopens it with the reason when that fails", async () => {
+    const evm = fakeAdapter("evm", ["base-sepolia"]);
+    evm.set({ wallets: [{ id: "privy", name: "Email or social", ecosystem: "evm", ownUi: true }] });
+    let openDuring: boolean | undefined;
+    const dialogOpen = () => screen.getByRole("dialog", { hidden: true }).hasAttribute("open");
+    evm.adapter.connect = async () => {
+      openDuring = dialogOpen();
+      throw new Error("Login was cancelled.");
+    };
+    withWallets([evm.adapter], <ConnectButton />);
+    fireEvent.click(screen.getByRole("button", { name: "Connect wallet" }));
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: /Email or social/ })));
+    expect(openDuring).toBe(false);
+    expect(dialogOpen()).toBe(true);
+    expect(screen.getByRole("alert").textContent).toBe("Login was cancelled.");
+  });
+});
+
 describe("picker dismissal", () => {
   it("is labelled by its title and closes on a click outside its box when the browser has no closedby", () => {
     const evm = fakeAdapter("evm", ["base-sepolia"]);

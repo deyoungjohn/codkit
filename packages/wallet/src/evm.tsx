@@ -7,7 +7,7 @@
 import { type ChainConfig, type ChainRef, type Env, getChain } from "@codkit/config";
 import { viemChain, viemTransport } from "@codkit/config/viem";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import type { ReactNode } from "react";
+import { type ComponentType, Fragment, type ReactNode } from "react";
 import type { Chain } from "viem";
 import { type Config, type Connector, type CreateConnectorFn, createConfig, type Storage, WagmiProvider } from "wagmi";
 import {
@@ -45,6 +45,25 @@ export interface EvmAdapterOptions {
   queryClient?: QueryClient;
 }
 
+/**
+ * Hooks for adapters built on this one (`@codkit/wallet/privy`): a different wagmi `createConfig` and
+ * `WagmiProvider`, a provider around everything, and wallets that connect their own way.
+ * @internal
+ */
+export interface EvmAdapterExtension {
+  createConfig?: typeof createConfig;
+  WagmiProvider?: ComponentType<{ config: Config; children: ReactNode }>;
+  Outer?: ComponentType<{ children: ReactNode }>;
+  /** Extra entries for the wallet list, first. */
+  wallets?: () => WalletInfo[];
+  /** List only `wallets` (Privy: it owns every connection, browser wallets included, and turns wagmi's discovery off). */
+  onlyOwnWallets?: boolean;
+  /** Connect one of the extra wallets. Resolve once wagmi has a connection. */
+  connect?: (walletId: string, ctx: { config: Config }) => Promise<void>;
+  /** Runs before wagmi disconnects (e.g. to log out of Privy). */
+  beforeDisconnect?: () => Promise<void>;
+}
+
 export type EvmAdapter = WalletAdapter<"evm"> &
   EvmWalletActions & {
     /** The wagmi config, so the app can use wagmi hooks and actions directly. */
@@ -52,7 +71,7 @@ export type EvmAdapter = WalletAdapter<"evm"> &
     queryClient: QueryClient;
   };
 
-export function evmAdapter(opts: EvmAdapterOptions): EvmAdapter {
+export function evmAdapter(opts: EvmAdapterOptions, ext: EvmAdapterExtension = {}): EvmAdapter {
   const chainConfigs = opts.chains.map(getChain);
   if (!chainConfigs.length) throw new Error("evmAdapter: pass at least one chain");
   for (const c of chainConfigs) if (c.ecosystem !== "evm") throw new Error(`evmAdapter: ${c.key} is not an EVM chain`);
@@ -78,7 +97,7 @@ export function evmAdapter(opts: EvmAdapterOptions): EvmAdapter {
     );
   }
 
-  const wagmiConfig = createConfig({
+  const wagmiConfig = (ext.createConfig ?? createConfig)({
     chains: viemChains,
     connectors,
     transports,
@@ -98,7 +117,8 @@ export function evmAdapter(opts: EvmAdapterOptions): EvmAdapter {
     const all = getConnectors(wagmiConfig);
     const announced = all.some((c) => c.type === "injected" && c.id !== "injected");
     const legacy = typeof window !== "undefined" && "ethereum" in window;
-    return all.filter((c) => !(c.id === "injected" && (announced || !legacy))).map(info);
+    if (ext.onlyOwnWallets) return ext.wallets?.() ?? [];
+    return [...(ext.wallets?.() ?? []), ...all.filter((c) => !(c.id === "injected" && (announced || !legacy))).map(info)];
   };
 
   const read = (): Omit<WalletSnapshot, "wallets" | "chains" | "ecosystem"> => {
@@ -161,11 +181,23 @@ export function evmAdapter(opts: EvmAdapterOptions): EvmAdapter {
   };
 
   // biome-ignore lint/correctness/noComponentHookFactories: created once per adapter (outside render), closing over its config
-  const Provider = ({ children }: { children: ReactNode }) => (
-    <WagmiProvider config={wagmiConfig}>
-      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-    </WagmiProvider>
-  );
+  const Provider = ({ children }: { children: ReactNode }) => {
+    if (!ext.WagmiProvider && !ext.Outer)
+      return (
+        <WagmiProvider config={wagmiConfig}>
+          <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+        </WagmiProvider>
+      );
+    const Wagmi = ext.WagmiProvider ?? WagmiProvider;
+    const Outer = ext.Outer ?? Fragment;
+    return (
+      <Outer>
+        <QueryClientProvider client={queryClient}>
+          <Wagmi config={wagmiConfig}>{children}</Wagmi>
+        </QueryClientProvider>
+      </Outer>
+    );
+  };
 
   return {
     ecosystem: "evm",
@@ -185,6 +217,17 @@ export function evmAdapter(opts: EvmAdapterOptions): EvmAdapter {
       };
     },
     connect: (walletId) => {
+      const own = walletId ? ext.wallets?.().find((w) => w.id === walletId) : undefined;
+      if (own && ext.connect)
+        return run(
+          "connect",
+          async () => {
+            await ext.connect!(own.id, { config: wagmiConfig });
+            store.set({ lastDisconnect: undefined });
+            refresh();
+          },
+          own.name,
+        );
       const all = getConnectors(wagmiConfig);
       const id = walletId ?? listWallets()[0]?.id;
       const connector = all.find((c) => c.id === id || c.uid === id);
@@ -208,6 +251,7 @@ export function evmAdapter(opts: EvmAdapterOptions): EvmAdapter {
     disconnect: () =>
       run("disconnect", async () => {
         const { connector } = getConnection(wagmiConfig);
+        await ext.beforeDisconnect?.();
         const revoked = connector ? await revoke(connector) : true;
         await disconnect(wagmiConfig);
         refresh();

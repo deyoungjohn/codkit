@@ -45,3 +45,9 @@ Scores against the handoff criteria:
 - No Reown AppKit. WalletConnect is used for connection only, through wagmi's connector with a project ID from the free WalletConnect dashboard, and only when a project enables it.
 - Sui later: `@mysten/dapp-kit-react` is also built on the Wallet Standard, so a Sui adapter fits the same shape.
 - Revisit if ConnectorKit reaches 1.0 with a smaller footprint, or if a multichain kit appears that is headless, browser-clean and uses peer dependencies.
+
+## Addendum (2026-11-30): Privy as an optional adapter
+
+The owner asked for email and social login with embedded wallets (the 2027 blueprint review: judges without a wallet, UX scoring). This doesn't reverse the decision: codkit still builds no embedded wallets ("don't rebuild infrastructure"); it adds `@codkit/wallet/privy`, a thin adapter over Privy's hosted service, behind the same `useWallet()`. Privy and `@privy-io/wagmi` are optional peers, so apps that don't use it install nothing.
+
+Found while building it (from `@privy-io/wagmi` 4.0.20's source): its `createConfig` drops every wagmi connector and sets `multiInjectedProviderDiscovery: false`. In Privy mode, Privy owns every EVM connection, browser wallets included, so the adapter lists only the Privy entry rather than mixing two connection models. `@privy-io/react-auth` brings about 43 dependencies (Reown AppKit among them, whose postinstall is denied in `pnpm-workspace.yaml`); that weight is why it's a subpath with optional peers.

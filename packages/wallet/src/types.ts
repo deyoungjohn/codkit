@@ -13,6 +13,8 @@ export interface WalletInfo {
   /** Usually a data URI. */
   icon?: string;
   ecosystem: WalletEcosystem;
+  /** Connecting opens the wallet's own window (Privy's login, for one): a picker should close itself first. */
+  ownUi?: boolean;
 }
 
 export interface WalletSnapshot {

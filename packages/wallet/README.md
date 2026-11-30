@@ -53,6 +53,29 @@ const sig = await sol.sendTransaction({
 
 `useWallet()` with no argument returns the first connected wallet; `useWallets()` returns all. Solana transactions are built for you: the connected wallet is the fee payer, the blockhash comes from the chain's RPC, and it's sent with the wallet's `signAndSendTransaction` (or `signTransaction` plus the RPC).
 
+## Email and social login (Privy): `@codkit/wallet/privy`
+
+For people with no wallet (judges, first-time users): email, Google or passkey login creates a self-custodial embedded wallet. The rest of the app sees an ordinary EVM wallet behind the same `useWallet("evm")`: `signMessage`, `signTypedData`, `sendTransaction`, the ui components, x402 payments.
+
+```sh
+pnpm add @privy-io/react-auth @privy-io/wagmi
+```
+
+```tsx
+import { privyAdapter } from "@codkit/wallet/privy";
+
+const adapters = [
+  privyAdapter({ appId: process.env.NEXT_PUBLIC_PRIVY_APP_ID!, chains: ["base-sepolia"], config: { appearance: { theme: "dark" } } }),
+  solanaAdapter({ chains: ["solana-devnet"] }),
+];
+```
+
+- **One Privy app per project.** An app ID holds that project's users and embedded wallets, its login methods and its allowed domains. Create it at dashboard.privy.io (free tier) and add each deployed domain to its allowed origins. The ID is public; the app secret is server-only and not needed here.
+- **Privy owns the EVM connections in this mode.** Its wagmi integration turns wagmi's wallet discovery off, so the picker shows one entry, "Email or social", and browser wallets connect through Privy's window ("Continue with a wallet"). Install suggestions are hidden: email login already covers people without a wallet.
+- The picker closes itself while Privy's window is open (a modal would make it unclickable) and comes back with the reason if login is cancelled or fails.
+- Privy reconnects a browser wallet that already approved the site, on page load. Disconnect drops those wallets and logs out of Privy, so the disconnect sticks.
+- Options: `loginMethods` (default email, Google, wallet), `label`, `clientId`, and `config` for anything else Privy takes.
+
 ## Errors
 
 Every action throws a `WalletError` (also kept on `wallet.error`) whose message is written for people, with the library's original error on `cause`:

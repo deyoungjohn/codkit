@@ -5,3 +5,5 @@ packages:
 
 allowBuilds:
   esbuild: true
+  # pulled in by @privy-io/react-auth; its postinstall is only a version check
+  "@reown/appkit": false

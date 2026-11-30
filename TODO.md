@@ -60,7 +60,7 @@ Boilerplate ships as npm packages (no starter repo; see CLAUDE.md). In the owner
 
 - [x] **`@codkit/ai`**: every provider from env as AI SDK models, fallback on 429/timeouts/outages, structured output (built 2026-11-27; private until published by hand).
 - [x] **1. Test-payment button**: `@codkit/ui/pay` (`<PayButton>`, `usePaidFetch`), EVM; settled a real Base Sepolia payment from a browser (2026-11-27). Solana x402 from the browser is still open.
-- [ ] **2. `@codkit/wallet/privy`**: email/social login with embedded wallets behind the same `useWallet()`.
+- [x] **2. `@codkit/wallet/privy`**: built 2026-11-30, login window and cancel checked live. **Needs you:** finish a real login (email, Google or wallet) in the Next example with `NEXT_PUBLIC_PRIVY_APP_ID` set, then try Sign message and Test x402 payment with the embedded wallet.
 - [ ] **3. GOAT / SendAI adapters**: only after the evidence checks (install size, Node 22 import, whether their signer can be wrapped by `@codkit/policy`).
 - [ ] **4. shadcn registry** for `@codkit/ui` (`npx shadcn add <url>`).
 - [ ] `DEMO_MODE` across `ai`, `pay` and `agent-tools`: fixtures (real testnet hashes), a banner component.

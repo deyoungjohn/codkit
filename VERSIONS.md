@@ -4,17 +4,18 @@ The versions codkit is built and tested against, checked on the npm registry and
 
 ## Chains and wallets
 
-| Package                                       | Version                | Notes                                                                                                               |
-| --------------------------------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `viem`                                        | 2.58.0                 |                                                                                                                     |
-| `wagmi` / `@wagmi/core` / `@wagmi/connectors` | 3.7.11 / 3.6.9 / 8.2.4 | wagmi 3 is the major. Connector SDKs (Coinbase, WalletConnect, MetaMask) are optional peers of `@wagmi/connectors`. |
-| `@tanstack/react-query`                       | 5.108.0                | wagmi peer                                                                                                          |
-| `@solana/kit`                                 | 8.6.0                  | `@solana/react` releases on the same line                                                                           |
-| `@solana/react`                               | 8.6.0                  | Wallet Standard hooks for kit                                                                                       |
-| `@wallet-standard/react`                      | 1.0.3                  |                                                                                                                     |
-| `@solana-mobile/wallet-standard-mobile`       | 0.7.1                  | optional                                                                                                            |
-| `@solana-program/token` / `system`            | 0.18.0 / 0.16.0        | codkit still uses 0.17 / 0.15 in places                                                                             |
-| `@mysten/sui` / `@mysten/dapp-kit-react`      | 2.39.1 / 2.1.45        | Sui is a later phase                                                                                                |
+| Package                                       | Version                | Notes                                                                                                                                                                                                            |
+| --------------------------------------------- | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `viem`                                        | 2.58.0                 |                                                                                                                                                                                                                  |
+| `wagmi` / `@wagmi/core` / `@wagmi/connectors` | 3.7.11 / 3.6.9 / 8.2.4 | wagmi 3 is the major. Connector SDKs (Coinbase, WalletConnect, MetaMask) are optional peers of `@wagmi/connectors`.                                                                                              |
+| `@tanstack/react-query`                       | 5.108.0                | wagmi peer                                                                                                                                                                                                       |
+| `@privy-io/react-auth` / `@privy-io/wagmi`    | 3.52.1 / 4.0.20        | `@codkit/wallet/privy`, optional peers. Privy's `createConfig` turns wagmi discovery off and drops other connectors (checked in its source 2026-11-30); react-auth depends on `@x402/*` ^2.30 and `viem` 2.57.17 |
+| `@solana/kit`                                 | 8.6.0                  | `@solana/react` releases on the same line                                                                                                                                                                        |
+| `@solana/react`                               | 8.6.0                  | Wallet Standard hooks for kit                                                                                                                                                                                    |
+| `@wallet-standard/react`                      | 1.0.3                  |                                                                                                                                                                                                                  |
+| `@solana-mobile/wallet-standard-mobile`       | 0.7.1                  | optional                                                                                                                                                                                                         |
+| `@solana-program/token` / `system`            | 0.18.0 / 0.16.0        | codkit still uses 0.17 / 0.15 in places                                                                                                                                                                          |
+| `@mysten/sui` / `@mysten/dapp-kit-react`      | 2.39.1 / 2.1.45        | Sui is a later phase                                                                                                                                                                                             |
 
 ## Contracts and codegen
 
